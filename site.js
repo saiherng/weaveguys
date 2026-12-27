@@ -92,8 +92,9 @@ const split = (el, mask) => {
   walk(el); return $$(mask ? '.wm>span' : '.wd', el);
 };
 // Hero lines are pulled to one measure with the font's width axis, like weft beaten to the edge.
-const fit = () => { const ls = $$('.hero .ln').slice(0, 3); if (!ls[0].offsetParent) return; if (innerWidth <= 760) { ls.forEach(l => l.style.fontStretch = ''); return; }
-  const fs = parseFloat(getComputedStyle(ls[0]).fontSize), goal = Math.min(ls[0].closest('.w').clientWidth - 2 * parseFloat(getComputedStyle(ls[0].closest('.w')).paddingLeft), fs * 9.1);
+const fit = () => { const ls = $$('.hero .ln'); if (!ls[0].offsetParent) return; if (innerWidth <= 760) { ls.forEach(l => l.style.fontStretch = ''); return; }
+  const box = ls[0].closest('.w'), wide = l => { l.style.fontStretch = '125%'; return l.offsetWidth; };
+  const goal = Math.min(box.clientWidth - 2 * parseFloat(getComputedStyle(box).paddingLeft), ...ls.map(wide));
   ls.forEach(l => { let a = 75, b = 125; for (let i = 0; i < 8; i++) { const c = (a + b) / 2; l.style.fontStretch = c + '%'; l.offsetWidth > goal ? b = c : a = c; } l.style.fontStretch = a + '%'; }); };
 
 /* ---------- motion per page ---------- */

@@ -57,7 +57,7 @@ section{position:relative;padding-block:clamp(88px,13vw,208px)}
 
 .hero{min-height:100svh;padding:0;display:flex}
 .hero .w{z-index:auto;width:100%;display:flex;flex-direction:column;padding-top:clamp(104px,14vh,150px);padding-bottom:28px}
-.hero h1{font-size:min(10.1vw,16.4vh,190px);line-height:.875;letter-spacing:-.045em;font-weight:660}
+.hero h1{font-size:min(12.2vw,20.5vh,236px);line-height:.875;letter-spacing:-.045em;font-weight:660}
 .hero .lime{color:inherit}.hero .ln{display:block;position:relative;z-index:2;white-space:nowrap;width:max-content}
 .hero .ln.under{z-index:0}
 .hero .foot{margin-top:auto;padding-top:32px;display:grid;grid-template-columns:minmax(0,30rem) 1fr;gap:32px;align-items:end;position:relative;z-index:2}
@@ -66,7 +66,7 @@ section{position:relative;padding-block:clamp(88px,13vw,208px)}
 .hero .tag{justify-self:end;text-align:right;background:var(--glass2);padding:14px 16px 6px;border-radius:10px}
 .cue{display:inline-flex;align-items:center;gap:12px;margin-top:14px;min-height:44px}.cue i{width:1px;height:40px;background:var(--line);position:relative;overflow:hidden}.cue i::after{content:"";position:absolute;inset:0;background:var(--big);animation:cue 2.6s var(--ease) infinite}
 @keyframes cue{0%{transform:translateY(-100%)}55%,100%{transform:translateY(100%)}}
-@media(max-width:760px){.hero .w{padding-top:0;justify-content:flex-end}.hero h1{font-size:min(12.9vw,8.2vh);line-height:.92;padding-top:43svh;text-wrap:initial}.hero .ln{display:inline;white-space:normal}.hero .foot{grid-template-columns:1fr;margin-top:0;padding-top:22px;gap:12px}.hero .tag{display:none}.cta .btn{flex:1}}
+@media(max-width:760px){.hero .w{padding-top:0;justify-content:flex-end}.hero h1{font-size:min(12.2vw,8.6vh);line-height:.92;padding-top:43svh;text-wrap:initial}.hero .ln{display:inline;white-space:normal}.hero .foot{grid-template-columns:1fr;margin-top:0;padding-top:22px;gap:12px}.hero .tag{display:none}.cta .btn{flex:1}}
 
 .say{font-size:clamp(36px,6.1vw,112px);line-height:.98;letter-spacing:-.045em;font-weight:560;max-width:11.5em}
 .say .q{display:block;font-weight:270;font-stretch:88%;color:var(--mut)}
