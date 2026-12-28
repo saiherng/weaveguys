@@ -55,8 +55,8 @@ async function pay(me: Profile, id: unknown) {
     line_items: [{ quantity: 1, price_data: { currency: 'usd', unit_amount: c.amount_cents, product_data: { name: `${c.projects.name}: ${c.label}` }, ...(monthly ? { recurring: { interval: 'month' as const } } : {}) } }],
     metadata,
     ...(monthly ? { subscription_data: { metadata } } : { payment_intent_data: { metadata } }),
-    success_url: `${SITE}?paid=1#account`,
-    cancel_url: `${SITE}#account`,
+    success_url: `${SITE}account/?paid=1`,
+    cancel_url: `${SITE}account/`,
   }, { idempotencyKey: `pay-${c.id}-${c.stripe_session_id ?? 'first'}` });
 
   const saved = ok(await db.from('charges').update({ stripe_session_id: s.id }).eq('id', c.id).eq('status', 'due').select('id'));
@@ -66,7 +66,7 @@ async function pay(me: Profile, id: unknown) {
 
 async function portal(me: Profile) {
   if (!me.stripe_customer_id) throw new Stop(409, 'There is no billing to manage yet.');
-  return { url: (await stripe.billingPortal.sessions.create({ customer: me.stripe_customer_id, return_url: `${SITE}#account` })).url };
+  return { url: (await stripe.billingPortal.sessions.create({ customer: me.stripe_customer_id, return_url: `${SITE}account/` })).url };
 }
 
 // Studio only: withdraw a charge that has not been paid, closing any open checkout first.

@@ -17,7 +17,7 @@ supabase functions deploy billing
 supabase functions deploy stripe-webhook
 ```
 
-3. In **Authentication > URL Configuration**, set the Site URL to `SITE_URL` and add the same address to Redirect URLs.
+3. In **Authentication > URL Configuration**, set the Site URL to `SITE_URL` and add `https://saiherng.tech/weaveguys/account/` to Redirect URLs. To test sign-in on your own computer, also add `http://localhost:3000/account/`.
 
 ## 2. Google sign-in
 
@@ -44,7 +44,7 @@ Never put these values in this repository.
 
 ## 4. Open accounts on the site
 
-In `content.js`, fill in `account` with the Supabase project URL and the **publishable** key (`sb_publishable_…`). Those two are meant to be public. Commit and push.
+In `lib/site.ts`, set `supabaseUrl` to the Supabase project URL and `supabaseKey` to the **publishable** key (`sb_publishable_…`). Those two are meant to be public. Commit and push.
 
 ## 5. Make yourself the studio
 

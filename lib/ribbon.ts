@@ -1,10 +1,13 @@
-/* The Weaveguys sculpture: one woven ribbon, 96 warp threads by 16 weft, that folds
+/* The Weaveguys ribbon: one woven ribbon, 96 warp threads by 16 weft, that folds
    into a different form on each page. All thread geometry is computed on the GPU.
    Shapes: 0 = W fold, 1 = flat cloth, 2 = Moebius loop, 3 = coil. */
-(() => {
-  const NU = 96, NV = 16, LIME = 10;
+import * as T from 'three';
+import type { Pose } from './poses';
 
-  const VERT = `
+const NU = 96, NV = 16;
+const DARK_THREAD = 10;
+
+const VERT = `
   attribute float aI;
   uniform float uFam,uShapeA,uShapeB,uMix,uPatA,uPatB,uPatMix,uTime,uGrow,uR;
   varying vec3 vN; varying vec3 vP; varying float vAO; varying float vI; varying float vT; varying float vCut; varying float vL;
@@ -48,8 +51,8 @@
   void main(){
     float t=position.x, ang=position.y; vec2 p,d;
     vI=aI; vT=t; vec3 pos,n;
-    if(uFam>1.5){                                // beads riding the lime thread
-      float u=fract(aI/3.+uTime*.012)*2.-1.; p=vec2(u,(${LIME}.5)/NV*2.-1.);
+    if(uFam>1.5){                                // beads riding the dark thread
+      float u=fract(aI/3.+uTime*.012)*2.-1.; p=vec2(u,(${DARK_THREAD}.5)/NV*2.-1.);
       vec3 c=SM(p)+NM(p)*.12; pos=c+position*.125; n=position; vAO=1.; vL=.55; vCut=uGrow-1.2;
     } else {
       if(uFam<.5){ p=vec2((aI+.5)/NU*2.-1.,(t*2.-1.)); d=vec2(0.,.006); }
@@ -69,7 +72,7 @@
     gl_Position=projectionMatrix*mv;
   }`;
 
-  const FRAG = `
+const FRAG = `
   precision highp float;
   uniform float uFam,uTime,uDepth,uDark; uniform vec2 uLight; uniform vec3 uTint;
   varying vec3 vN; varying vec3 vP; varying float vAO; varying float vI; varying float vT; varying float vCut; varying float vL;
@@ -91,9 +94,9 @@
     vec3 n=normalize(vN), v=normalize(vP); if(!gl_FrontFacing) n=-n;
     float f=pow(1.-max(dot(n,-v),0.),4.);
     vec3 r=reflect(v,n), col;
-    bool lime=uFam>.5&&uFam<1.5&&abs(vI-${LIME}.)<.5;
+    bool dark=uFam>.5&&uFam<1.5&&abs(vI-${DARK_THREAD}.)<.5;
     float id=mod(vI*(uFam<.5?5.:3.),7.);
-    if(lime){
+    if(dark){
       col=vec3(.012,.008,.006)+env(r)*(.10+.4*f);
     } else if(uFam>1.5){
       col=env(r)*(.8+.7*f)+env(refract(v,n,.75))*.7*vec3(.92,.97,1.);
@@ -101,76 +104,81 @@
       vec3 tint=uFam<.5?(id<1.?vec3(.86,.80,.75):vec3(1.,.97,.94)):(id<2.?vec3(1.,.42,.12):id<4.?vec3(1.,.22,.03):vec3(1.,.30,.05));
       col=env(r)*(tint+f*.35)+tint*mix(.20,.07,uDark);
     }
-    col*=(lime?mix(1.,vAO,.6):vAO)*uTint*(lime?.95+.25*vL:.80+1.0*vL);
+    col*=(dark?mix(1.,vAO,.6):vAO)*uTint*(dark?.95+.25*vL:.80+1.0*vL);
     float fog=smoothstep(uDepth-1.1,uDepth+2.6,-vP.z);
-    col=mix(col,mix(vec3(.90,.72,.60),vec3(.05,.032,.022),uDark),fog*(lime?.15:.45));
+    col=mix(col,mix(vec3(.90,.72,.60),vec3(.05,.032,.022),uDark),fog*(dark?.15:.45));
     col=col/(1.+col*.18); col=pow(col,vec3(1./1.75));
     gl_FragColor=vec4(col,1.);
   }`;
 
-  function start(canvas) {
-    const T = window.THREE; if (!T) return null;
-    let gl;
-    try { gl = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' }); }
-    catch (e) { return null; }
-    const small = matchMedia('(max-width:900px)').matches;
-    gl.outputColorSpace = T.LinearSRGBColorSpace;
-    const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 60), rig = new T.Group();
-    cam.position.z = 10; scene.add(rig);
-    const shared = { uShapeA: { value: 0 }, uShapeB: { value: 0 }, uMix: { value: 0 }, uPatA: { value: 1 }, uPatB: { value: 1 }, uPatMix: { value: 0 },
-      uDark: { value: 0 }, uTime: { value: 0 }, uGrow: { value: 0 }, uR: { value: .034 }, uLight: { value: new T.Vector2() }, uDepth: { value: 10 }, uTint: { value: new T.Vector3(1, 1, 1) } };
+export type RibbonState = { pose: Pose & { from: number; to: number; mix: number }; pointer: { x: number; y: number }; time: number; grow: number; dark: boolean; patternFrom: number; patternTo: number; patternMix: number };
+export type Ribbon = { resize: (lowRes?: boolean) => void; draw: (s: RibbonState) => void; dispose: () => void };
 
-    const tube = (segs, rad, count, fam) => {
-      const g = new T.InstancedBufferGeometry(), pos = [], idx = [];
-      for (let i = 0; i <= segs; i++) for (let k = 0; k <= rad; k++) pos.push(i / segs, k / rad * Math.PI * 2, 0);
-      for (let i = 0; i < segs; i++) for (let k = 0; k < rad; k++) { const a = i * (rad + 1) + k, b = a + rad + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-      return mesh(g, count, fam);
-    };
-    const mesh = (g, count, fam) => {
-      g.setAttribute('aI', new T.InstancedBufferAttribute(Float32Array.from({ length: count }, (_, i) => i), 1)); g.instanceCount = count;
-      const m = new T.Mesh(g, new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, uniforms: { ...shared, uFam: { value: fam } } }));
-      m.frustumCulled = false; rig.add(m); return m;
-    };
-    tube(NV * (small ? 4 : 6), small ? 6 : 9, NU, 0);
-    tube(NU * (small ? 4 : 6), small ? 6 : 9, NV, 1);
-    const sp = new T.SphereGeometry(1, 28, 20), sg = new T.InstancedBufferGeometry(); sg.index = sp.index; sg.setAttribute('position', sp.attributes.position);
-    mesh(sg, 3, 2);
+export function createRibbon(canvas: HTMLCanvasElement): Ribbon {
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = T.LinearSRGBColorSpace;
+  const small = matchMedia('(max-width:900px)').matches;
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.1, 60), rig = new T.Group();
+  camera.position.z = 10;
+  scene.add(rig);
 
-    let W = 0, H = 0;
-    const size = () => {
-      W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
-      gl.setPixelRatio(window.WG_LITE ? .75 : Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75)); gl.setSize(W, H, false);
-      cam.aspect = W / H; cam.updateProjectionMatrix();
-    };
-    size();
-    const halfH = Math.tan(15 * Math.PI / 180) * 10;
-    return {
-      u: shared, size,
-      // x and y are fractions of the half screen; s is height relative to the screen
-      pose(p, ptr) {
-        rig.position.set(p.x * halfH * cam.aspect, p.y * halfH, 0); rig.scale.setScalar(p.s);
-        rig.rotation.set(p.rx + ptr.y * .16, p.ry + ptr.x * .26, p.rz);
-        shared.uShapeA.value = p.a; shared.uShapeB.value = p.b; shared.uMix.value = p.m;
-        shared.uLight.value.set(ptr.x, -ptr.y);
-      },
-      draw() { gl.render(scene, cam); }
-    };
-  }
-
-  /* The same six weaves, drawn flat as SVG swatches. */
-  const over = [
-    (i, j) => (i + j) % 2, (i, j) => +((i + j) % 4 > 1), (i, j) => ((i >> 1) + (j >> 1)) % 2,
-    (i, j) => { const q = i % 16 < 8 ? i % 16 : 15 - i % 16; return +((q + j) % 4 > 1); },
-    (i, j) => +((i * 2 + j) % 5 > 0), (i, j) => (i + Math.floor(j / 3)) % 2
-  ];
-  const swatch = (k, cols = 16, rows = 10, lime = 4) => {
-    let warp = '', weft = '', top = '';
-    const c = 10;
-    for (let i = 0; i < cols; i++) warp += `<rect x="${i * c + 1.2}" y="0" width="7.6" height="${rows * c}"/>`;
-    for (let j = 0; j < rows; j++) weft += `<rect class="${j === lime ? 'l' : 'e'}" x="0" y="${j * c + 1.2}" width="${cols * c}" height="7.6"/>`;
-    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) if (over[k](i, j)) top += `<path d="M${i * c + .4} ${j * c}h9.2v10h-9.2z" class="g"/><path d="M${i * c + 1.2} ${j * c - .6}h7.6v11.2h-7.6z"/>`;
-    return `<svg class="sw" viewBox="0 0 ${cols * c} ${rows * c}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${warp}${weft}${top}</svg>`;
+  const u = {
+    uShapeA: { value: 0 }, uShapeB: { value: 0 }, uMix: { value: 0 },
+    uPatA: { value: 1 }, uPatB: { value: 1 }, uPatMix: { value: 0 },
+    uTime: { value: 0 }, uGrow: { value: 0 }, uR: { value: 0.034 }, uDark: { value: 0 },
+    uLight: { value: new T.Vector2() }, uDepth: { value: 10 }, uTint: { value: new T.Vector3(1, 1, 1) },
   };
-  window.Weave = { start, swatch, NU, NV };
-})();
+  const trash: { dispose: () => void }[] = [];
+
+  // family: 0 = warp threads, 1 = weft threads, 2 = beads
+  const add = (geometry: T.InstancedBufferGeometry, count: number, family: number) => {
+    geometry.setAttribute('aI', new T.InstancedBufferAttribute(Float32Array.from({ length: count }, (_, i) => i), 1));
+    geometry.instanceCount = count;
+    const material = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: T.DoubleSide, uniforms: { ...u, uFam: { value: family } } });
+    const mesh = new T.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    rig.add(mesh);
+    trash.push(geometry, material);
+  };
+  const threads = (segments: number, sides: number, count: number, family: number) => {
+    const geometry = new T.InstancedBufferGeometry(), position: number[] = [], index: number[] = [];
+    for (let i = 0; i <= segments; i++) for (let k = 0; k <= sides; k++) position.push(i / segments, (k / sides) * Math.PI * 2, 0);
+    for (let i = 0; i < segments; i++) for (let k = 0; k < sides; k++) {
+      const a = i * (sides + 1) + k, b = a + sides + 1;
+      index.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    geometry.setAttribute('position', new T.Float32BufferAttribute(position, 3));
+    geometry.setIndex(index);
+    add(geometry, count, family);
+  };
+  threads(NV * (small ? 4 : 6), small ? 6 : 9, NU, 0);
+  threads(NU * (small ? 4 : 6), small ? 6 : 9, NV, 1);
+  const sphere = new T.SphereGeometry(1, 28, 20), beads = new T.InstancedBufferGeometry();
+  beads.index = sphere.index;
+  beads.setAttribute('position', sphere.getAttribute('position'));
+  add(beads, 3, 2);
+  trash.push(sphere, renderer);
+
+  const halfHeight = Math.tan((15 * Math.PI) / 180) * 10;
+  return {
+    resize(lowRes = false) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      renderer.setPixelRatio(lowRes ? 0.75 : Math.min(devicePixelRatio || 1, small ? 1.5 : 1.75));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    },
+    draw({ pose, pointer, ...s }) {
+      rig.position.set(pose.x * halfHeight * camera.aspect, pose.y * halfHeight, 0);
+      rig.scale.setScalar(pose.s);
+      rig.rotation.set(pose.rx + pointer.y * 0.16, pose.ry + pointer.x * 0.26, pose.rz);
+      u.uLight.value.set(pointer.x, -pointer.y);
+      u.uShapeA.value = pose.from; u.uShapeB.value = pose.to; u.uMix.value = pose.mix;
+      u.uPatA.value = s.patternFrom; u.uPatB.value = s.patternTo; u.uPatMix.value = s.patternMix;
+      u.uTime.value = s.time; u.uGrow.value = s.grow; u.uDark.value = s.dark ? 1 : 0;
+      renderer.render(scene, camera);
+    },
+    dispose() { trash.forEach((x) => x.dispose()); },
+  };
+}
