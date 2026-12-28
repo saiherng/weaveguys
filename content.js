@@ -2,9 +2,9 @@
 window.SITE = {
   // Leave a value null and the site says it is still to be added. Nothing is invented.
   email: null,                 // 'hello@…'
-  social: { Instagram: null, LinkedIn: null, Dribbble: null, GitHub: null },
   formEndpoint: null,          // URL that accepts a JSON POST and emails you. Null = the form offers a copy of the inquiry.
-  owner: 'Weaveguys'
+  // Client accounts. Both values are safe to publish. Null = sign-in shows as not open yet. See ACCOUNTS.md.
+  account: { supabaseUrl: null, supabaseKey: null }   // 'https://….supabase.co', 'sb_publishable_…'
 };
 
 window.SERVICES = [
@@ -86,18 +86,13 @@ window.PROJECTS = [
 ];
 
 window.FAQ = [
-  ['How much does a website cost?', 'It depends on the number of page types, the features and how much content needs preparing. Every project is quoted after a first conversation, with the scope written down beside the price. The budget ranges on the form help us suggest an approach that fits.'],
-  ['How long does a website take to build?', 'Scope, content and feedback time decide it. You get a schedule with dates in the proposal, and we tell you early if anything threatens it.'],
-  ['Do you work with small businesses?', 'Yes. If a full custom build is more than you need right now, we will say so and suggest a smaller first step.'],
-  ['Can you redesign an existing website?', 'Yes. We start by finding out what already works, so useful content and search traffic are carried over rather than lost.'],
-  ['Will my website work on mobile devices?', 'Yes. Layouts are designed for phones, tablets and desktops, and tested on real devices before launch.'],
-  ['Will I be able to update my own website?', 'If you want to, yes. We can set up a content management system around the things you change most, and show your team how to use it.'],
-  ['Do you provide hosting?', 'We can set up hosting with a provider such as Vercel, AWS or Cloudflare. Who holds the account and pays for it is agreed in the proposal.'],
-  ['Do you provide ongoing maintenance?', 'Yes, as a separate agreement that sets out what is covered and how quickly we respond.'],
-  ['Can you integrate third-party services?', 'Usually. Payments, booking, email, CRM and analytics tools are common requests. We check that the service has a suitable API before committing.'],
-  ['What happens after the website launches?', 'We watch for problems, fix defects as set out in the agreement and hand over access and documentation. From there you can run it yourself or keep us involved.'],
-  ['Do you offer custom web applications?', 'Yes, including dashboards, customer portals, internal tools and SaaS products.'],
-  ['How do I get started?', 'Fill in the project form. The more you can say about the goal, the more useful our first reply will be. You do not need a finished brief.']
+  ['How much does a website cost?', 'It depends on the size of the site and what it has to do. You get a written scope and price before any work starts.'],
+  ['How long does it take?', 'Scope, content and feedback time decide it. The proposal comes with dates.'],
+  ['Can you redesign an existing website?', 'Yes. We start by finding out what already works, so useful content and search traffic are carried over.'],
+  ['Can I update the site myself?', 'If you want to, yes. We can set up a content management system around the things you change most.'],
+  ['Do you host websites?', 'Yes, for a monthly fee that you see in your account before you agree to it. You can cancel there too.'],
+  ['How do I pay?', 'By card, from your account. Payments go through Stripe, so we never see your card number.'],
+  ['How do I get started?', 'Send the project form. You do not need a finished brief, or an account, to do that.']
 ];
 
 /* Demo project artwork. Original vector scenes; k makes ids unique per copy. */

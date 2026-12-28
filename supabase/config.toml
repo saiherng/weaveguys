@@ -1,0 +1,8 @@
+project_id = "weaveguys"
+
+# Both functions check the caller themselves: billing by the user's session, stripe-webhook by Stripe's signature.
+[functions.billing]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
