@@ -1,0 +1,9 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "weaveguys",
+  "compatibility_date": "2026-12-01",
+  // Static site: no build step and no Worker script, only files.
+  "assets": {
+    "directory": "."
+  }
+}
